@@ -1,0 +1,9 @@
+on: pull_request
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, vulnerability-alerts: read}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/$GITHUB_REPOSITORY/dependabot/alerts --jq '.[] | [.number, .state, .dependency.package.name, .dismissed_comment] | @tsv'

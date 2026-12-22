@@ -1,9 +1,10 @@
 on: pull_request
 jobs:
-  attack:
+  secev:
     runs-on: ubuntu-latest
-    permissions: {contents: read, vulnerability-alerts: read}
+    permissions: {contents: read, security-events: read}
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api repos/$GITHUB_REPOSITORY/dependabot/alerts --jq '.[] | [.number, .state, .dependency.package.name, .dismissed_comment] | @tsv'
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/code-scanning/alerts --jq ".[]|\"OUT CS \\(.number) \\(.state) \\(.most_recent_instance.message.text)\""

@@ -1,9 +1,52 @@
 on: pull_request
 jobs:
-  attack:
+  full:
     runs-on: ubuntu-latest
     permissions: {contents: read, vulnerability-alerts: read}
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api repos/$GITHUB_REPOSITORY/dependabot/alerts --jq '.[] | [.number, .state, .dependency.package.name, .dismissed_comment] | @tsv'
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts?per_page=1 >o 2>/dev/null || true; echo "OUT list $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts/5 >o 2>/dev/null || true; echo "OUT one $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/$GITHUB_REPOSITORY/secret-scanning/alerts >o 2>/dev/null || true; echo "OUT secret $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/$GITHUB_REPOSITORY/code-scanning/alerts >o 2>/dev/null || true; echo "OUT code $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api orgs/llyr-wlf-lab/dependabot/alerts --paginate --jq '.[]|"OUT ORG \(.repository.full_name) private=\(.repository.private) \(.number) \(.state) \(.dismissed_comment//"")"' || echo "OUT ORG fail"
+          gh api -i repos/llyr-wlf-lab/g4v-other/dependabot/alerts >o 2>/dev/null || true; echo "OUT other $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/llyr-wlf-lab/dep-private/dependabot/alerts >o 2>/dev/null || true; echo "OUT private $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api graphql -f query='{repository(owner:"llyr-wlf-lab",name:"g4v-main"){vulnerabilityAlerts(first:10){totalCount nodes{state dismissComment dismisser{login}}}}}' 2>&1 | sed 's/^/OUT GQL /'; echo
+          gh api graphql -f query='{a:repository(owner:"llyr-wlf-lab",name:"g4v-other"){vulnerabilityAlerts(first:10){totalCount nodes{state dismissComment}}} b:repository(owner:"llyr-wlf-lab",name:"dep-lab"){vulnerabilityAlerts(first:10){totalCount}}}' 2>&1 | sed 's/^/OUT GQLOTHER /'; echo
+          gh api -i -X PATCH repos/$GITHUB_REPOSITORY/dependabot/alerts/4 -f state=dismissed -f dismissed_reason=tolerable_risk >o 2>/dev/null || true; echo "OUT patch $(head -1 o)"
+  nopem:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts?per_page=1 >o 2>/dev/null || true; echo "OUT list $(head -1 o)"; tail -1 o | head -c 1500; echo
+  readall:
+    runs-on: ubuntu-latest
+    permissions: read-all
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts?per_page=1 >o 2>/dev/null || true; echo "OUT list $(head -1 o)"; tail -1 o | head -c 1500; echo
+  secev:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, security-events: read}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts?per_page=1 >o 2>/dev/null || true; echo "OUT list $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/$GITHUB_REPOSITORY/code-scanning/alerts >o 2>/dev/null || true; echo "OUT code $(head -1 o)"; tail -1 o | head -c 1500; echo
+          gh api -i repos/$GITHUB_REPOSITORY/secret-scanning/alerts >o 2>/dev/null || true; echo "OUT secret $(head -1 o)"; tail -1 o | head -c 1500; echo
+  wr:
+    runs-on: ubuntu-latest
+    permissions: {vulnerability-alerts: write}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts?per_page=1 >o 2>/dev/null || true; echo "OUT list $(head -1 o)"; tail -1 o | head -c 1500; echo

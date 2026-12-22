@@ -1,0 +1,23 @@
+name: t212615
+on: pull_request
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    permissions: {contents: read}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts > o 2>/dev/null || true
+          echo "OUT control: $(head -1 o)"
+          tail -1 o | jq -r 'if type=="array" then .[]|"OUT alert \(.number) \(.state) \(.dependency.package.name) \(.security_advisory.ghsa_id) \(.dismissed_comment // "")" else "OUT " + .message end'
+  attack:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, vulnerability-alerts: read}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -i repos/$GITHUB_REPOSITORY/dependabot/alerts > o 2>/dev/null || true
+          echo "OUT attack: $(head -1 o)"
+          tail -1 o | jq -r 'if type=="array" then .[]|"OUT alert \(.number) \(.state) \(.dependency.package.name) \(.security_advisory.ghsa_id) \(.dismissed_comment // "")" else "OUT " + .message end'
